@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aurelia Heights — 3D Real Estate Demo | Visakhapatnam</title>
+<meta name="description" content="Interactive 3D real-estate demo: explore the building exterior, walk through every room in 3D, and view the full flat layout in dollhouse mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c9a24b'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='36' font-weight='bold' text-anchor='middle' fill='%23241a05'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="#top" aria-label="Aurelia Heights home">
+    <span class="brand-mark" aria-hidden="true">A</span>
+    <span class="brand-text">AURELIA<em>HEIGHTS</em></span>
+  </a>
+  <nav class="main-nav" aria-label="Primary">
+    <a href="#viewer">3D Tour</a>
+    <a href="#flats">Residences</a>
+    <a href="#amenities">Amenities</a>
+    <a href="#location">Location</a>
+  </nav>
+  <a class="btn btn-gold btn-small" href="#enquire">Enquire Now</a>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO + 3D VIEWER ============ -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Visakhapatnam &middot; Seaside Living &middot; Demo Project</p>
+      <h1>Walk through your<br>future home in <span class="gold-text">3D</span>,<br>before it is built.</h1>
+      <p class="hero-sub">Rotate the towers, pick your floor, then step inside — hall, bedrooms,
+        kitchen, bathrooms and balcony, every room modelled in interactive 3D.</p>
+      <div class="hero-stats">
+        <div><strong>18</strong><span>Floors</span></div>
+        <div><strong>2&ndash;4</strong><span>BHK Homes</span></div>
+        <div><strong>1,150+</strong><span>Sq. Ft. Onwards</span></div>
+        <div><strong>40+</strong><span>Amenities</span></div>
+      </div>
+    </div>
+
+    <div class="viewer-shell" id="viewer">
+      <div class="viewer-toolbar">
+        <div class="view-switch" role="tablist" aria-label="3D view">
+          <button type="button" class="view-btn is-active" data-view="exterior" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h3a1 1 0 0 1 1 1v11M2 21h20M8 7h2m-2 4h2m-2 4h2m4-8h0m0 4h0m0 4h0"/></svg>
+            Exterior
+          </button>
+          <button type="button" class="view-btn" data-view="interior" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></svg>
+            Interior
+          </button>
+          <button type="button" class="view-btn" data-view="dollhouse" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 8l-9 5-9-5 9-5ZM3 13l9 5 9-5"/></svg>
+            Dollhouse
+          </button>
+        </div>
+        <p class="viewer-hint" id="viewerHint">Drag to rotate &middot; Scroll / pinch to zoom</p>
+      </div>
+
+      <div class="viewer-body">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="scene" aria-label="Interactive 3D model of the Aurelia Heights demo project"></canvas>
+          <div class="viewer-loading" id="viewerLoading">
+            <span class="loader-ring" aria-hidden="true"></span>
+            <p>Building your 3D home&hellip;</p>
+          </div>
+          <div class="room-bar" id="roomBar" hidden>
+            <button type="button" class="room-btn is-active" data-room="hall">Living Hall</button>
+            <button type="button" class="room-btn" data-room="master">Master Bedroom</button>
+            <button type="button" class="room-btn" data-room="bedroom2">Bedroom 2</button>
+            <button type="button" class="room-btn" data-room="kitchen">Kitchen</button>
+            <button type="button" class="room-btn" data-room="bathroom">Bathroom</button>
+            <button type="button" class="room-btn" data-room="balcony">Balcony</button>
+          </div>
+        </div>
+
+        <aside class="viewer-panel">
+          <!-- Exterior controls -->
+          <div class="panel-block" id="floorPanel">
+            <h2>Choose your home</h2>
+            <p class="panel-label">Residence type</p>
+            <div class="type-switch" role="group" aria-label="Flat type">
+              <button type="button" class="type-btn" data-type="2BHK">2 BHK</button>
+              <button type="button" class="type-btn is-active" data-type="3BHK">3 BHK</button>
+              <button type="button" class="type-btn" data-type="4BHK">4 BHK</button>
+            </div>
+            <p class="panel-label">Floor <span class="floor-value" id="floorValue">12</span> <span class="panel-label-note">of 18</span></p>
+            <input type="range" id="floorRange" min="1" max="18" step="1" value="12" aria-label="Select floor">
+            <div class="floor-scale"><span>1</span><span>6</span><span>12</span><span>18</span></div>
+          </div>
+
+          <!-- Interior / dollhouse info -->
+          <div class="panel-block" id="roomPanel" hidden>
+            <h2 id="roomTitle">Living Hall</h2>
+            <p class="room-desc" id="roomDesc">A double-height-feel living space opening onto the deck balcony, with a media wall and lounge seating for eight.</p>
+            <p class="panel-note">Tap a room below the model to glide there. Drag anytime to look around.</p>
+          </div>
+
+          <div class="info-card" id="infoCard">
+            <p class="info-card-kicker" id="infoKicker">Selected residence</p>
+            <h3 id="infoTitle">3 BHK &middot; Floor 12</h3>
+            <dl class="info-grid">
+              <div><dt>Carpet area</dt><dd id="infoArea">1,680 sq. ft.</dd></div>
+              <div><dt>Facing</dt><dd id="infoFacing">East &middot; Sea view</dd></div>
+              <div><dt>Rooms</dt><dd id="infoRooms">3 Bed &middot; 3 Bath</dd></div>
+              <div><dt>Price</dt><dd class="info-price" id="infoPrice">&#8377;1.16 Cr*</dd></div>
+            </dl>
+            <a class="btn btn-gold btn-block" href="#enquire">Book a Site Visit</a>
+            <p class="info-fineprint">*Indicative demo pricing. This is a sample project created to showcase 3D real-estate websites.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESIDENCES ============ -->
+  <section class="section" id="flats">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Residences</p>
+      <h2>Homes for every chapter of life</h2>
+      <p>Select a residence to see it highlighted on the tower in the 3D viewer above.</p>
+    </div>
+    <div class="flat-cards">
+      <article class="flat-card" data-type="2BHK">
+        <p class="flat-tag">Smart Start</p>
+        <h3>2 BHK</h3>
+        <p class="flat-area">1,150 sq. ft.</p>
+        <ul>
+          <li>2 bedrooms &middot; 2 bathrooms</li>
+          <li>Open kitchen + utility</li>
+          <li>Deck balcony, city facing</li>
+        </ul>
+        <p class="flat-price">&#8377;76 Lakh* onwards</p>
+        <button type="button" class="btn btn-outline flat-view-btn" data-type="2BHK">View in 3D</button>
+      </article>
+      <article class="flat-card is-featured" data-type="3BHK">
+        <p class="flat-tag">Most Loved</p>
+        <h3>3 BHK</h3>
+        <p class="flat-area">1,680 sq. ft.</p>
+        <ul>
+          <li>3 bedrooms &middot; 3 bathrooms</li>
+          <li>Living + dining + family deck</li>
+          <li>East facing, sea-view balconies</li>
+        </ul>
+        <p class="flat-price">&#8377;1.12 Cr* onwards</p>
+        <button type="button" class="btn btn-gold flat-view-btn" data-type="3BHK">View in 3D</button>
+      </article>
+      <article class="flat-card" data-type="4BHK">
+        <p class="flat-tag">Sky Residence</p>
+        <h3>4 BHK</h3>
+        <p class="flat-area">2,350 sq. ft.</p>
+        <ul>
+          <li>4 bedrooms &middot; 4 bathrooms</li>
+          <li>Private foyer + home office</li>
+          <li>Corner deck, panoramic bay view</li>
+        </ul>
+        <p class="flat-price">&#8377;1.64 Cr* onwards</p>
+        <button type="button" class="btn btn-outline flat-view-btn" data-type="4BHK">View in 3D</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ AMENITIES ============ -->
+  <section class="section section-dark" id="amenities">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Amenities</p>
+      <h2>Resort days, every day</h2>
+      <p>Over 40 lifestyle amenities across the podium deck and sky lounge — spot the pool and gardens in the 3D exterior.</p>
+    </div>
+    <div class="amenity-grid">
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#8776;</span><h3>Infinity Pool</h3><p>Podium-edge pool with kids&rsquo; splash zone</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#10022;</span><h3>Sky Lounge</h3><p>Rooftop lounge with bay-view seating</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#9829;</span><h3>Fitness Studio</h3><p>Gym, yoga deck and meditation lawn</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#9814;</span><h3>Clubhouse</h3><p>Banquet hall, games room and library</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#10047;</span><h3>Terrace Gardens</h3><p>Native planting and shaded cabanas</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#9733;</span><h3>Kids&rsquo; Play Cove</h3><p>Safe play arena and learning nook</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#9873;</span><h3>Co-work Pods</h3><p>Quiet work cabins with sea breeze</p></div>
+      <div class="amenity"><span class="amenity-icon" aria-hidden="true">&#10004;</span><h3>3-Tier Security</h3><p>Video door phones and gated access</p></div>
+    </div>
+  </section>
+
+  <!-- ============ LOCATION ============ -->
+  <section class="section" id="location">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Location</p>
+      <h2>In the heart of Visakhapatnam</h2>
+      <p>A demo address for illustration — swap in the real project location, map and landmarks for a live launch.</p>
+    </div>
+    <div class="location-grid">
+      <div class="location-item"><strong>5 min</strong><span>Rushikonda Beach Road</span></div>
+      <div class="location-item"><strong>8 min</strong><span>International schools &amp; colleges</span></div>
+      <div class="location-item"><strong>12 min</strong><span>Multi-speciality hospitals</span></div>
+      <div class="location-item"><strong>15 min</strong><span>IT SEZ &amp; business district</span></div>
+      <div class="location-item"><strong>20 min</strong><span>Railway station</span></div>
+      <div class="location-item"><strong>35 min</strong><span>International airport</span></div>
+    </div>
+  </section>
+
+  <!-- ============ ENQUIRY ============ -->
+  <section class="section section-enquire" id="enquire">
+    <div class="enquire-wrap">
+      <div class="enquire-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> Enquire</p>
+        <h2>Book your private<br>3D walkthrough</h2>
+        <p>Tell us which home you liked in the 3D tour and our team will call you back with floor plans and pricing.</p>
+        <p class="enquire-note">Demo form — submissions stay in your browser and are not sent anywhere.</p>
+      </div>
+      <form class="enquire-form" id="enquireForm" novalidate>
+        <label>Full name
+          <input type="text" name="name" placeholder="Your name" autocomplete="name" required>
+        </label>
+        <label>Mobile number
+          <input type="tel" name="phone" placeholder="10-digit mobile number" autocomplete="tel" pattern="[0-9+ -]{10,15}" required>
+        </label>
+        <label>Interested in
+          <select name="interest" id="interestSelect">
+            <option value="2BHK">2 BHK — 1,150 sq. ft.</option>
+            <option value="3BHK" selected>3 BHK — 1,680 sq. ft.</option>
+            <option value="4BHK">4 BHK — 2,350 sq. ft.</option>
+          </select>
+        </label>
+        <label>Message <span class="optional">(optional)</span>
+          <textarea name="message" rows="3" placeholder="Preferred floor, facing, budget&hellip;"></textarea>
+        </label>
+        <button type="submit" class="btn btn-gold btn-block">Request a Callback</button>
+        <p class="form-success" id="formSuccess" hidden>&#10003; Thank you! Your enquiry is noted — this demo form does not send data anywhere.</p>
+        <p class="form-error" id="formError" hidden>Please add your name and a valid mobile number.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">
+    <span class="brand-mark" aria-hidden="true">A</span>
+    <div>
+      <p class="footer-name">AURELIA HEIGHTS</p>
+      <p class="footer-sub">Interactive 3D real-estate website — demo project</p>
+    </div>
+  </div>
+  <p class="footer-legal">Aurelia Heights is a fictional sample project created to demonstrate 3D building, interior and dollhouse
+    visualisation for real-estate websites. Prices, areas and distances are indicative only and do not constitute an offer.</p>
+  <p class="footer-credit">3D demo built with Three.js &middot; Works on mobile and desktop</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
